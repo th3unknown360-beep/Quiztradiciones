@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Quiz de Tradiciones</title>
+  <style>
+    body {
+      background-color: #111;
+      color: #0f0;
+      font-family: 'Courier New', monospace;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      margin: 0;
+      text-align: center;
+      overflow: hidden;
+    }
+    .quiz-container {
+      border: 3px solid #0f0;
+      padding: 20px;
+      border-radius: 10px;
+      box-shadow: 0 0 20px #0f0;
+      width: 90%;
+      max-width: 600px;
+      overflow-y: auto;
+      max-height: 90vh;
+      position: relative;
+      animation: fadeIn 0.8s;
+    }
+    button {
+      background-color: #0f0;
+      color: #111;
+      border: none;
+      padding: 10px 20px;
+      font-size: 16px;
+      margin: 10px;
+      cursor: pointer;
+      border-radius: 5px;
+      transition: transform 0.2s;
+    }
+    button:hover {
+      background-color: #2f2;
+      transform: scale(1.1);
+    }
+    .stats {
+      text-align: left;
+      margin-top: 20px;
+      color: #0f0;
+      font-size: 14px;
+    }
+    @keyframes fadeIn {
+      from {opacity: 0;}
+      to {opacity: 1;}
+    }
+  </style>
+</head>
+<body>
+  <div class="quiz-container" id="quiz"></div>
+
+  <audio id="correctSound" src="https://www.soundjay.com/buttons/sounds/button-3.mp3"></audio>
+  <audio id="wrongSound" src="https://www.soundjay.com/buttons/sounds/button-10.mp3"></audio>
+
+  <script>
+    const quizOriginal = [
+      { q: 'En Nigeria es tradición el empezar a salir (edad de consentimiento) desde los 12', a: true },
+      { q: 'En Dinamarca es una tradición echarte canela en tu cumpleaños si tienes 25 o más y sigues soltero', a: true },
+      { q: 'En año nuevo para desear prosperidad rompen platos en México', a: true },
+      { q: 'En Italia tienen la tradición de no tomar Capuchino después de la mañana', a: true },
+      { q: 'En Japón es tradición comer KFC cada Navidad', a: true },
+      { q: 'En Egipto es tradición regalar arena del desierto como símbolo de amistad', a: false },
+      { q: 'En Canadá es tradición desayunar con miel y sal los domingos', a: false },
+      { q: 'En Grecia es tradición bailar en silencio para honrar a los dioses', a: false },
+      { q: 'En Argentina es tradición cambiar de nombre cada vez que empieza el año', a: false },
+      { q: 'En Australia es tradición colgar zapatos en los árboles para celebrar el año nuevo', a: false }
+    ];
+
+    let quiz = [];
+    let current = 0;
+    const answersGiven = [];
+    const quizContainer = document.getElementById('quiz');
+    const correctSound = document.getElementById('correctSound');
+    const wrongSound = document.getElementById('wrongSound');
+
+    function shuffleArray(array) {
+      for (let i = array.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [array[i], array[j]] = [array[j], array[i]];
+      }
+      return array;
+    }
+
+    function showStartScreen() {
+      current = 0;
+      answersGiven.length = 0;
+      quiz = shuffleArray([...quizOriginal]);
+      quizContainer.innerHTML = `
+        <h1>Quiz de Tradiciones</h1>
+        <button id='start-btn'>Iniciar Quiz</button>
+      `;
+      document.getElementById('start-btn').onclick = loadQuestion;
+    }
+
+    function loadQuestion() {
+      if (current >= quiz.length) {
+        showResults();
+        return;
+      }
+
+      const q = quiz[current];
+      quizContainer.innerHTML = `
+        <h1>Pregunta ${current + 1}</h1>
+        <p>${q.q}</p>
+        <button id='true-btn'>Verdadero</button>
+        <button id='false-btn'>Falso</button>
+        <p id='feedback' style='visibility:hidden; margin-top:10px;'></p>
+      `;
+
+      document.getElementById('true-btn').onclick = () => checkAnswer(true);
+      document.getElementById('false-btn').onclick = () => checkAnswer(false);
+    }
+
+    function checkAnswer(answer) {
+      const correct = quiz[current].a;
+      const result = answer === correct;
+      answersGiven.push({ question: quiz[current].q, correct: correct, chosen: answer, result: result });
+
+      const feedback = document.getElementById('feedback');
+      feedback.style.visibility = 'visible';
+      feedback.textContent = result ? '✅ ¡Correcto!' : '❌ Incorrecto';
+
+      if (result) correctSound.play();
+      else wrongSound.play();
+
+      quizContainer.style.animation = 'none';
+      void quizContainer.offsetWidth;
+      quizContainer.style.animation = 'fadeIn 0.8s';
+
+      setTimeout(() => {
+        current++;
+        loadQuestion();
+      }, 1000);
+    }
+
+    function showResults() {
+      const correctAnswers = answersGiven.filter(a => a.result).length;
+      const incorrectAnswers = answersGiven.length - correctAnswers;
+
+      quizContainer.innerHTML = `
+        <h1>🎉 Resultados del Quiz 🎉</h1>
+        <p>Correctas: ${correctAnswers}</p>
+        <p>Incorrectas: ${incorrectAnswers}</p>
+        <div class='stats'>${answersGiven.map((ans, i) => `
+          <p><strong>${i + 1}. ${ans.question}</strong><br>
+          Tu respuesta: ${ans.chosen ? 'Verdadero' : 'Falso'}<br>
+          Correcta: ${ans.correct ? 'Verdadero' : 'Falso'}<br>
+          Resultado: ${ans.result ? '✅ Correcto' : '❌ Incorrecto'}</p>`).join('')}</div>
+        <button id='restart-btn'>Volver al Inicio</button>
+      `;
+
+      document.getElementById('restart-btn').onclick = showStartScreen;
+    }
+
+    showStartScreen();
+  </script>
+</body>
+</html>
